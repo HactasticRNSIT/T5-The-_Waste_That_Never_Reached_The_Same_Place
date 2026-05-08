@@ -1,0 +1,87 @@
+# BBMP SMART WASTE MANAGEMENT SYSTEM
+# PYTHON FULL CODE
+
+# INSTALL:
+# pip install flask flask-cors pymongo
+
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+from pymongo import MongoClient
+
+app = Flask(__name__)
+CORS(app)
+
+# MongoDB Connection
+client = MongoClient("YOUR_MONGODB_URI")
+db = client["bbmp"]
+complaints = db["complaints"]
+
+# Smart Dustbins
+bins = [
+    {"id": "BIN-101", "waste": 2},
+    {"id": "BIN-102", "waste": 25},
+    {"id": "BIN-103", "waste": 60},
+]
+
+# Dashboard Route
+@app.route("/")
+def home():
+    return jsonify({
+        "city": "Bengaluru",
+        "waste_collected": "12500 KG",
+        "vehicles_active": 150,
+        "complaints_resolved": 3400,
+        "smart_bins": bins
+    })
+
+# Complaint System
+@app.route("/complaint", methods=["POST"])
+def add_complaint():
+    data = request.json
+    complaints.insert_one(data)
+    return jsonify({"message": "Complaint Submitted"})
+
+# View Complaints
+@app.route("/complaint", methods=["GET"])
+def get_complaints():
+    data = list(complaints.find({}, {"_id": 0}))
+    return jsonify(data)
+
+# Smart Bin Color Logic
+@app.route("/bins")
+def get_bins():
+    result = []
+
+    for b in bins:
+        waste = b["waste"]
+
+        if waste <= 5:
+            color = "GREEN"
+        elif waste <= 50:
+            color = "YELLOW"
+        else:
+            color = "RED"
+
+        result.append({
+            "bin_id": b["id"],
+            "waste": waste,
+            "status": color
+        })
+
+    return jsonify(result)
+
+# Vehicle Tracking Demo
+@app.route("/vehicle")
+def vehicle():
+    return jsonify({
+        "vehicle_id": "BBMP-TRUCK-01",
+        "location": {
+            "lat": 12.9716,
+            "lng": 77.5946
+        },
+        "status": "Collecting Waste"
+    })
+
+# Run Server
+if __name__ == "__main__":
+    app.run(debug=True)
